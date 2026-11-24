@@ -1,8 +1,10 @@
 # Message format (draft v1)
 
-What the probe sends to the gateway over LoRa, and how the gateway passes it on to the phone. The simulator sends the exact same bytes, so the app can't tell a fake probe from a real one.
+What the probe sends to the gateway over LoRa, and how the gateway passes it on to the phone.
 
-This is a first draft. Change it here first, then in the code.
+The simulator uses the **same format** so the app and dashboard only need one decoder. But simulated messages are always **marked** (see [Real vs simulated](#real-vs-simulated)), so a fake alert can never be mistaken for a real one.
+
+Change this doc first, then the code.
 
 ## Why binary and small
 
@@ -15,26 +17,41 @@ We're on 869.40–869.65 MHz with a 10% duty cycle (360 s of airtime per hour). 
 | 10 | 371 ms | ~970 |
 | 12 | 1483 ms | ~240 |
 
-So even at SF10 we can send a report every 30 s with lots of room left. JSON would be 5–8× bigger, which is why the radio packet is binary.
+So one probe at SF10 can report every 30 s with lots of room left. JSON would be 5–8× bigger, which is why the radio packet is binary.
 
-## Radio packet: `REPORT` (24 bytes)
+## Message types
 
-Little-endian (the ESP32 default). No padding.
+| `type` | Name | When |
+|---|---|---|
+| `0x01` | REPORT | every 30 s, and right away on an alert |
+| `0x02` | HELLO | at boot, then every 10 min |
+| `0x03` | ACK | gateway → probe (later, not in v1) |
+| `0x04` | CONFIG | phone → gateway → probe, change interval or threshold (later, not in v1) |
+
+Anything with an unknown `version` or `type` gets dropped and logged. All packets are little-endian (the ESP32 default) with no padding. We rely on LoRa's built-in CRC, so there's no extra checksum. No encryption in v1.
+
+Every packet starts with the same 10-byte header:
 
 | Offset | Size | Field | Type | Notes |
 |---|---|---|---|---|
 | 0 | 1 | `version` | u8 | `1` for now |
-| 1 | 1 | `type` | u8 | `0x01` = REPORT |
-| 2 | 2 | `probe_id` | u16 | set in firmware per board; simulator uses 1000+ |
-| 4 | 2 | `seq` | u16 | +1 every packet, wraps at 65535 |
+| 1 | 1 | `type` | u8 | see table above |
+| 2 | 2 | `probe_id` | u16 | real probes: 1–999, simulator: 1000+ |
+| 4 | 2 | `seq` | u16 | +1 every packet (any type), wraps at 65535 |
 | 6 | 4 | `uptime_s` | u32 | seconds since boot (the probe has no clock) |
+
+## `REPORT` (24 bytes)
+
+| Offset | Size | Field | Type | Notes |
+|---|---|---|---|---|
+| 0 | 10 | header | | `type` = `0x01` |
 | 10 | 1 | `score` | u8 | Survivor Confidence Score 0–100, `255` = still warming up |
 | 11 | 1 | `top_class` | u8 | most frequent class in this report, see table below |
 | 12 | 1 | `top_conf` | u8 | model confidence for `top_class`, 0–100 |
 | 13 | 1 | `class_mask` | u8 | bit *n* set = class *n* was seen at least once in this report |
 | 14 | 1 | `window_s` | u8 | how many seconds this report covers (normally 10) |
 | 15 | 1 | `tap_count` | u8 | 1 s windows classified as tapping |
-| 16 | 2 | `vib_rms` | u16 | geophone RMS, raw ADS1115 counts (units fixed after calibration) |
+| 16 | 2 | `vib_rms` | u16 | geophone RMS in raw ADS1115 counts, see [Vibration units](#vibration-units) |
 | 18 | 2 | `co2_ppm` | u16 | latest SCD41 reading, `0xFFFF` = no reading |
 | 20 | 2 | `co2_trend` | i16 | change in ppm over the last 10 min |
 | 22 | 1 | `battery` | u8 | percent, 0–100 |
@@ -64,19 +81,73 @@ The same order is used for the model output in `ml/`.
 | 3 | CO₂ sensor fault |
 | 4 | alert: `score` ≥ alert threshold (60 for now) |
 | 5 | test mode (bench or test pile, not a real search) |
-| 6–7 | reserved, send 0 |
+| 6 | **simulated**, set only by the simulator, never by real firmware |
+| 7 | reserved, send 0 |
 
-### When the probe sends
+## `HELLO` (17 bytes)
 
-- Every **30 s** normally, covering the last 10 s of windows.
-- **Right away** when the alert flag turns on, then every 10 s while it stays on.
-- Always checks its own airtime budget first and never goes over 10%.
+Lets the app show a probe right after it's switched on, and tells it what the probe is running.
 
-### Other types (later)
+| Offset | Size | Field | Type | Notes |
+|---|---|---|---|---|
+| 0 | 10 | header | | `type` = `0x02` |
+| 10 | 1 | `fw_major` | u8 | firmware version |
+| 11 | 1 | `fw_minor` | u8 | |
+| 12 | 1 | `sensors_ok` | u8 | bit 0 mic, bit 1 geophone, bit 2 CO₂ (set = working at boot) |
+| 13 | 1 | `ads_gain` | u8 | ADS1115 gain setting 0–5 (needed to turn `vib_rms` into real units) |
+| 14 | 1 | `report_interval_s` | u8 | normally 30 |
+| 15 | 1 | `alert_threshold` | u8 | normally 60 |
+| 16 | 1 | `flags` | u8 | same bits as REPORT (test mode, simulated, ...) |
 
-`0x02` ACK from gateway, `0x03` CONFIG (change interval or threshold). Not in v1. Anything with an unknown `version` or `type` gets dropped and logged.
+Sent at boot and repeated every 10 min, so a phone that connects later still gets it.
 
-We rely on LoRa's built-in CRC, so there's no extra checksum. No encryption in v1.
+## When the probe sends
+
+- **REPORT every 30 s**, covering the last 10 s of windows. The real gap is 30 s ± a random 0–3 s, so probes that start at the same time don't keep colliding.
+- **On an alert**, a REPORT goes out right away, then every 10 s while the alert flag stays on.
+- The probe tracks its own airtime and never goes over 10% in any hour.
+- The SCD41 runs in its **low-power periodic mode** (one reading every ~30 s), which matches the report rhythm and uses much less power than the 5 s mode.
+
+Why 30 s works:
+
+- **Alert time:** an alert reaches the gateway within ~10 s of the sound, so the 60 s target is met.
+- **Battery:** the radio takes ~0.4 s per report. Most of the power goes to listening and running the model, not to sending.
+
+## Survivor Confidence Score
+
+Computed on the probe from three pieces of evidence, each 0–1:
+
+- `s`, **sound**: average of P(tapping) + P(voice) from the model over the report windows
+- `v`, **vibration**: share of windows where the geophone shows a tap-like impulse above its background level
+- `c`, **CO₂**: rising CO₂, `clamp(co2_trend / 100, 0, 1)` (+100 ppm in 10 min counts as full)
+
+```
+score = 100 × (1 − (1 − s) × (1 − 0.5·v) × (1 − 0.3·c))
+```
+
+This "noisy-OR" mix means **any one strong sign can raise the score**, and signs that agree push it higher. Weights are a starting point; we tune them on test-pile recordings.
+
+| Situation | s | v | c | Score |
+|---|---|---|---|---|
+| Clear voice, nothing else | 0.9 | 0 | 0 | 90 (alert) |
+| Tapping on mic and geophone | 0.6 | 0.7 | 0 | 74 (alert) |
+| Weak tapping + rising CO₂ | 0.4 | 0.5 | 0.6 | 63 (alert) |
+| Geophone only (could be falling debris) | 0 | 1 | 0 | 50 at most, no alert |
+| CO₂ only | 0 | 0 | 1 | 30 at most, no alert |
+| Quiet | 0.02 | 0 | 0.1 | 5 |
+
+Why not a plain weighted average (e.g. 60/25/15)? With an average, a clear voice and nothing else only reaches 54 and never alerts, because a voice barely moves the geophone. The CO₂ cap comes from Zhang et al. (2018), where CO₂ alone gave many false positives.
+
+## Vibration units
+
+`vib_rms` stays in raw ADC counts. To turn it into ground velocity:
+
+```
+volts    = counts × LSB(ads_gain)            # from the ADS1115 datasheet, e.g. 0.125 mV at ±4.096 V
+velocity = volts / S_eff                     # m/s
+```
+
+The SM-24's open-circuit sensitivity is 28.8 V/(m/s). Our 1.2 kΩ damping resistor lowers it, so `S_eff` is measured once by Elham during calibration and stored in the app. The firmware never needs to change for this.
 
 ## Example
 
@@ -86,28 +157,37 @@ Probe 3, packet 1042, 5430 s after boot. Score 78, mostly tapping (91%), tapping
 01 01 03 00 12 04 36 15 00 00 4e 01 5b 06 0a 06 9c 01 2c 03 23 00 40 10
 ```
 
+HELLO from the same probe at boot (firmware 1.0, all sensors OK, gain 1, 30 s, threshold 60):
+
+```
+01 02 03 00 00 00 0c 00 00 00 01 00 07 01 1e 3c 00
+```
+
 Python, for checking things quickly:
 
 ```python
 import struct
-FMT = "<BBHHIBBBBBBHHhBB"   # 24 bytes
+HEADER = "<BBHHI"                     # 10 bytes
+REPORT = "<BBHHIBBBBBBHHhBB"          # 24 bytes
+HELLO  = "<BBHHIBBBBBBB"              # 17 bytes
+
 raw = bytes.fromhex("01 01 03 00 12 04 36 15 00 00 4e 01 5b 06 0a 06 9c 01 2c 03 23 00 40 10")
-print(struct.unpack(FMT, raw))
+print(struct.unpack(REPORT, raw))
 # (1, 1, 3, 1042, 5430, 78, 1, 91, 6, 10, 6, 412, 812, 35, 64, 16)
 ```
 
 ## Gateway → phone (BLE)
 
-The gateway doesn't decode anything. It forwards the 24 bytes and adds what only it knows:
+The gateway doesn't decode anything. It forwards the packet as received and adds 4 bytes at the end:
 
-| Offset | Size | Field | Type | Notes |
-|---|---|---|---|---|
-| 0 | 24 | packet | bytes | exactly as received |
-| 24 | 2 | `rssi` | i16 | dBm |
-| 26 | 1 | `snr_q` | i8 | SNR × 4 (0.25 dB steps) |
-| 27 | 1 | `gateway_id` | u8 | in case we ever use two |
+| Field | Size | Type | Notes |
+|---|---|---|---|
+| packet | 24 or 17 | bytes | exactly as received (byte 1 tells the type) |
+| `rssi` | 2 | i16 | dBm |
+| `snr_q` | 1 | i8 | SNR × 4 (0.25 dB steps) |
+| `gateway_id` | 1 | u8 | in case we ever use two |
 
-28 bytes as one BLE notification. The default BLE MTU only fits 20 bytes, so **the app must call `requestMtu` (e.g. 64) after connecting**. Android supports this fine.
+Up to 28 bytes as one BLE notification. The default BLE MTU only fits 20 bytes, so **the app must call `requestMtu` (e.g. 64) after connecting**. Android supports this fine.
 
 The phone adds `received_at` from its own clock. That's the only real timestamp in the system.
 
@@ -122,6 +202,7 @@ Phones share already-decoded JSON, since size doesn't matter much there:
 ```json
 {
   "v": 1,
+  "type": "report",
   "probe_id": 3,
   "seq": 1042,
   "uptime_s": 5430,
@@ -135,6 +216,7 @@ Phones share already-decoded JSON, since size doesn't matter much there:
   "co2_trend": 35,
   "battery": 64,
   "flags": ["alert"],
+  "simulated": false,
   "rssi": -97,
   "snr": 6.5,
   "gateway_id": 1,
@@ -145,9 +227,22 @@ Phones share already-decoded JSON, since size doesn't matter much there:
 
 The simulator can also output this JSON for logs and CSV export.
 
-## Open questions
+## Real vs simulated
 
-- How the score is actually computed (weights for sound, vibration, CO₂): Yousef + Elham, after first tests
-- `vib_rms` units after calibration
-- Is 30 s a good normal interval, or should it be shorter while a team is actively searching?
-- Do we need a short "hello" packet at boot so the app shows the probe before its first report?
+Same format on purpose: one decoder, and the app gets tested on exactly what it will see in the field. But a simulated alert must never look like a real one. So:
+
+- The simulator **always** sets flag bit 6 and uses `probe_id` 1000 or higher. Real firmware never does either.
+- The app treats a message as simulated if **either** is true, shows a clear **SIM** label, and keeps simulated data in its own list.
+- Simulated messages are **not shared** with other phones unless the phone is in training mode.
+- Test-pile runs with the real probe use flag bit 5 (test mode), so test data is labeled too.
+
+## Notes for the simulator
+
+With many probes on one channel, LoRa packets collide (nobody listens before sending). At SF10 with 50 probes reporting every 30 s, only about 30% of packets would get through. At SF7 it's about 80%. The simulator should model this, and it's a real finding for the report: multi-probe sites need SF7 or longer intervals.
+
+## Still open
+
+- Final score weights and the alert threshold, after test-pile recordings (Yousef + Elham)
+- `S_eff` for the geophone after calibration (Elham)
+- How the geophone "tap-like impulse" is detected (simple threshold first, Elham)
+- ACK and resend for alerts, in v2
