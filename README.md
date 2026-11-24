@@ -8,10 +8,11 @@ A low-cost probe that listens for survivors under rubble. It has a geophone, a m
 
 | Folder | What's in it | Owner |
 |---|---|---|
-| `firmware/` | ESP32-S3 code for the probe and the gateway (PlatformIO) | Elham, Ahmed |
+| `firmware/` | ESP32-S3 code for the probe, the gateway and the range test (PlatformIO) | Elham, Ahmed, Mohammed |
 | `ml/` | Sound dataset scripts, model training, INT8 export | Yousef |
 | `app/` | Flutter Android app (BLE + phone-to-phone sync) | Omar |
 | `simulator/` | Web simulator and dashboard (TypeScript, React, Leaflet) | Yousef |
+| `field-tests/` | LoRa range test logs, analysis, test pile notes | Mohammed |
 | `docs/` | Message format, test plans, notes | everyone |
 
 Start with [`docs/message-format.md`](docs/message-format.md). Every part of the system (probe, gateway, app, simulator) has to agree on it.
@@ -66,7 +67,7 @@ git push -u origin app/ble-scan
 6. Someone reviews it. Fix comments and push again on the same branch.
 7. Squash and merge, delete the branch, and start the next task from step 1.
 
-Branch prefixes: `firmware/`, `ml/`, `app/`, `sim/`, `docs/`.
+Branch prefixes: `firmware/`, `ml/`, `app/`, `sim/`, `tests/`, `docs/`.
 
 ### If something goes wrong
 

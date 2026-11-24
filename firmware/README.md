@@ -6,6 +6,7 @@ Plan is two PlatformIO projects:
 
 - `probe/`: reads the mic, geophone and SCD41, runs the model, sends a report over LoRa
 - `gateway/`: receives LoRa, shows status on the OLED, forwards to the phone over BLE
+- `range-test/`: simple sender and receiver for the LoRa tests in `field-tests/`
 
 Things to remember for the V4:
 
