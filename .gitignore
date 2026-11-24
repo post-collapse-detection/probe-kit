@@ -1,0 +1,53 @@
+# os / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# secrets
+.env
+.env.*
+*.key
+
+# firmware (platformio)
+.pio/
+firmware/**/.pio/
+
+# ml (python)
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+ml/data/
+ml/datasets/
+ml/recordings/
+ml/checkpoints/
+*.wav
+*.flac
+*.h5
+*.keras
+# the final small model (.tflite / model_data.cc) is fine to commit
+
+# app (flutter)
+app/**/build/
+app/**/.dart_tool/
+app/**/.flutter-plugins
+app/**/.flutter-plugins-dependencies
+app/**/android/.gradle/
+app/**/android/local.properties
+app/**/android/app/*.jks
+app/**/android/key.properties
+*.apk
+*.aab
+
+# simulator (node)
+node_modules/
+simulator/**/dist/
+simulator/**/.vite/
+npm-debug.log*
+
+# outputs
+*.log
+out/
