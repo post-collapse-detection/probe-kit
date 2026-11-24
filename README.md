@@ -43,7 +43,7 @@ Advisor: Asst. Prof. Dr. Tülay Özden
 - Every pull request needs at least one approval before merging.
 - Changing the message format? Update `docs/message-format.md` in the same pull request, and both Yousef and Omar approve it.
 - Merge with **Squash and merge**, then delete the branch.
-- Big files stay out of git: datasets, recordings and checkpoints go in the shared Drive folder (link in the group chat).
+- Big files stay out of git: datasets, recordings and checkpoints go in the team Drive folder **probe-kit data** (link in the group chat).
 
 ### Steps
 
