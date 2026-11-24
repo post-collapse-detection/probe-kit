@@ -32,7 +32,42 @@ Start with [`docs/message-format.md`](docs/message-format.md). Every part of the
 
 Advisor: Asst. Prof. Dr. Tülay Özden
 
-## Working together
+## How we work
 
-- Don't push straight to `main`. Make a branch (`ml/first-model`, `app/ble-scan`, ...) and open a pull request.
-- Keep big files out of git: datasets, recordings and checkpoints go in the shared Drive folder (link in the group chat).
+### Rules
+
+- Nobody pushes straight to `main`. Everything goes through a pull request.
+- **Never `git push --force` to `main`.**
+- One task per branch. Keep it small and merge within a few days.
+- Every pull request needs at least one approval before merging.
+- Changing the message format? Update `docs/message-format.md` in the same pull request, and both Yousef and Omar approve it.
+- Merge with **Squash and merge**, then delete the branch.
+- Big files stay out of git: datasets, recordings and checkpoints go in the shared Drive folder (link in the group chat).
+
+### Steps
+
+```bash
+# 1. start from the latest main
+git checkout main
+git pull
+
+# 2. make a branch: folder/what-you-are-doing
+git checkout -b app/ble-scan
+
+# 3. work, then commit
+git add .
+git commit -m "scan for the gateway over ble"
+
+# 4. push the branch
+git push -u origin app/ble-scan
+```
+
+5. On GitHub, open a pull request. Write 1–2 lines: what it does and how you tested it.
+6. Someone reviews it. Fix comments and push again on the same branch.
+7. Squash and merge, delete the branch, and start the next task from step 1.
+
+Branch prefixes: `firmware/`, `ml/`, `app/`, `sim/`, `docs/`.
+
+### If something goes wrong
+
+Broke `main` by accident? Don't panic and don't force-push. Tell the group, and we'll revert the commit.
