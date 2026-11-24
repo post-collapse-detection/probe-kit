@@ -1,0 +1,38 @@
+# probe-kit
+
+Graduation project at İstanbul Aydın University: **Post-Collapse Life Detection for Search and Rescue**.
+
+A low-cost probe that listens for survivors under rubble. It has a geophone, a microphone and a CO₂ sensor, and runs a small sound model (TinyML) on the board itself. It only sends the short result over LoRa to a gateway, which passes it to an offline Android app over Bluetooth. Phones share alerts with each other without internet.
+
+## Repo layout
+
+| Folder | What's in it | Owner |
+|---|---|---|
+| `firmware/` | ESP32-S3 code for the probe and the gateway (PlatformIO) | Elham, Ahmed |
+| `ml/` | Sound dataset scripts, model training, INT8 export | Yousef |
+| `app/` | Flutter Android app (BLE + phone-to-phone sync) | Omar |
+| `simulator/` | Web simulator and dashboard (TypeScript, React, Leaflet) | Yousef |
+| `docs/` | Message format, test plans, notes | everyone |
+
+Start with [`docs/message-format.md`](docs/message-format.md). Every part of the system (probe, gateway, app, simulator) has to agree on it.
+
+## Hardware
+
+- 3 × Heltec WiFi LoRa 32 V4.3 (ESP32-S3R8, SX1262, 863–870 MHz): 1 gateway with OLED, 1 probe, 1 spare
+- SM-24 geophone + ADS1115, INMP441 I2S mic, Sensirion SCD41
+- LoRa band 869.40–869.65 MHz, max 500 mW e.r.p., ≤10% duty cycle (BTK)
+
+## Team
+
+- Yousef H. Y. Ayesh (team lead): sound model, simulator
+- Omar Khan Zadran: mobile app and sync
+- Ahmed Shadid: probe and gateway build
+- Elham Ajmal: sensors and firmware
+- Mohammed A K Alhamss: radio tests and test rubble pile
+
+Advisor: Asst. Prof. Dr. Tülay Özden
+
+## Working together
+
+- Don't push straight to `main`. Make a branch (`ml/first-model`, `app/ble-scan`, ...) and open a pull request.
+- Keep big files out of git: datasets, recordings and checkpoints go in the shared Drive folder (link in the group chat).
