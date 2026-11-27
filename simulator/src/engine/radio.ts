@@ -6,7 +6,8 @@
 import { gaussian, type Rng } from './rng'
 import { noiseFloorDbm, REQUIRED_SNR, BAND, type SF } from './lora'
 
-export type Placement = 'surface' | 'inside-thin' | 'inside-thick' | 'pole'
+// 'open' = no rubble at all (the baseline runs of the field test)
+export type Placement = 'open' | 'surface' | 'inside-thin' | 'inside-thick' | 'pole'
 
 export interface RadioConfig {
   txPowerDbm: number
@@ -27,6 +28,7 @@ export const DEFAULT_RADIO: RadioConfig = {
   // Rough starting points: antenna at ground level loses some Fresnel
   // clearance; each concrete slab/wall is ~10-15 dB at 900 MHz.
   placementLossDb: {
+    open: 0,
     pole: 0,
     surface: 8,
     'inside-thin': 25,
