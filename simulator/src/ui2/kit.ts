@@ -4,7 +4,7 @@ import { makeRng, gaussian, type Rng } from '../engine/rng'
 import { airtimeS, DEFAULT_LORA, type SF } from '../engine/lora'
 import { meanRssi, sampleLink, newShadow, DEFAULT_RADIO, type Placement } from '../engine/radio'
 import type { Scenario, RxOutcome } from '../engine/sim'
-import type { Site } from '../ui/site'
+import type { Site } from './site'
 
 export type Rubble = 'none' | 'thin' | 'thick'
 export type Position = 'surface' | 'inside' | 'pole'

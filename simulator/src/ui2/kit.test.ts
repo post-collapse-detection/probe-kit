@@ -3,8 +3,8 @@ import { readFileSync } from 'fs'
 import { FieldTest, placementFor, setupKey, resultsCsv, kitScenario, yardSite, PACKETS_PER_RUN, type Setup } from './kit'
 import { Simulation } from '../engine/sim'
 import { decode, isSimulated } from '../engine/format'
-import { buildScenario, DEFAULT_OPTIONS } from '../ui/scenario'
-import { pointInRing, Grade, type Site } from '../ui/site'
+import { buildScenario, DEFAULT_OPTIONS } from './scenario'
+import { pointInRing, Grade, type Site } from './site'
 
 const base: Setup = { rubble: 'thick', position: 'inside', distance: 50, sf: 7 }
 

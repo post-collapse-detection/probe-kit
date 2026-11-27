@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Simulation, type Scenario } from '../engine/sim'
 import { SIM_PROBE_ID_MIN } from '../engine/format'
 import { packetsToCsv } from '../engine/csv'
-import { loadSite, type Site } from '../ui/site'
-import { buildScenario, DEFAULT_OPTIONS, type ScenarioOptions } from '../ui/scenario'
+import { loadSite, type Site } from './site'
+import { buildScenario, DEFAULT_OPTIONS, type ScenarioOptions } from './scenario'
 
 export const SPEEDS = [1, 10, 60] as const
 export type Speed = (typeof SPEEDS)[number]
