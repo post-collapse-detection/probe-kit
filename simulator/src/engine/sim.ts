@@ -343,14 +343,16 @@ export class Simulation {
         mask |= 1 << r.predicted
         if (r.predicted === C_TAP) taps++
       }
+      // silence wins most windows; report the loudest real class instead
       let top = CLASS_NONE
-      let best = -1
+      let best = 0
       counts.forEach((c, i) => {
-        if (c > best) {
+        if (i !== 0 && c > best) {
           best = c
           top = i
         }
       })
+      if (top === CLASS_NONE && counts[0] > 0) top = 0
       const topConfs = p.windows.filter((r) => r.predicted === top).map((r) => r.conf)
       const topConf = topConfs.length ? (100 * topConfs.reduce((a, b) => a + b, 0)) / topConfs.length : 0
       const geoN = p.windows.filter((r) => r.geoImpulse).length

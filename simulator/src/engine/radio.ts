@@ -23,12 +23,14 @@ export const DEFAULT_RADIO: RadioConfig = {
   pathLossExp: 3.0,
   shadowSdDb: 6,
   fadingSdDb: 2,
-  // PLACEHOLDER - calibrate from field tests
+  // PLACEHOLDER - calibrate from field tests (T-09).
+  // Rough starting points: antenna at ground level loses some Fresnel
+  // clearance; each concrete slab/wall is ~10-15 dB at 900 MHz.
   placementLossDb: {
     pole: 0,
-    surface: 6,
-    'inside-thin': 14,
-    'inside-thick': 24,
+    surface: 8,
+    'inside-thin': 25,
+    'inside-thick': 40,
   },
 }
 
