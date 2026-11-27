@@ -80,8 +80,8 @@ def main(folder, out):
         'center': list(CENTER),
         'bbox': [-HALF_M[0], -HALF_M[1], HALF_M[0], HALF_M[1]],
         'source': [
-            'Damage grading © European Union, Copernicus EMS (EMSR648, Antakya, 2023)',
-            'Base data © OpenStreetMap contributors',
+            'Damage grading © EU, Copernicus EMS (EMSR648)',
+            '© OpenStreetMap contributors',
         ],
         'buildings': [],
         'roads': [],
