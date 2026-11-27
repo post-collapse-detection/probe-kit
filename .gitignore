@@ -51,3 +51,4 @@ npm-debug.log*
 # outputs
 *.log
 out/
+simulator/*.tsbuildinfo
