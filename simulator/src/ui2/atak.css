@@ -1,0 +1,496 @@
+/* ATAK-like tablet map: full-screen map, translucent black chrome,
+   Roboto + Material icons as on Android. */
+.ak-app {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  font: 14px/1.4 Roboto, 'Segoe UI', Arial, sans-serif;
+  color: #fff;
+  background: #262a2e;
+}
+
+.ak-app .sitemap {
+  position: absolute;
+  inset: 0;
+}
+
+.ak-empty {
+  padding: 40px;
+  color: #ddd;
+  background: #262a2e;
+  height: 100%;
+  font-family: Roboto, sans-serif;
+}
+
+.ak-ico {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.ak-mono {
+  font-family: 'Roboto Mono', monospace;
+}
+
+.ak-self {
+  position: absolute;
+  z-index: 900;
+  top: 8px;
+  left: 8px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.62);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.ak-call {
+  font-weight: 500;
+  font-size: 15px;
+  color: #4fc3f7;
+}
+
+.ak-bar {
+  position: absolute;
+  z-index: 900;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.ak-bar button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.ak-bar button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ak-bar button.on {
+  background: rgba(79, 195, 247, 0.3);
+  box-shadow: inset 0 0 0 1px #4fc3f7;
+}
+
+.ak-txt {
+  font: 500 13px 'Roboto Mono', monospace;
+}
+
+.ak-gap {
+  width: 1px;
+  margin: 8px 3px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.ak-badge {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #e53935;
+  font: 500 11px/17px Roboto, sans-serif;
+}
+
+.ak-drawer {
+  position: absolute;
+  z-index: 950;
+  top: 60px;
+  right: 8px;
+  bottom: 34px;
+  width: min(380px, calc(100% - 16px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  background: rgba(10, 12, 14, 0.86);
+}
+
+.ak-drawer header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ak-drawer header button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.ak-drawer h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.ak-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.ak-list li {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ak-list li > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ak-list li > button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ak-list li.ak-dim {
+  padding: 14px 12px;
+}
+
+.ak-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.ak-dim {
+  color: #b0b8bf;
+  font-size: 12.5px;
+}
+
+.ak-score {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  background: #e53935;
+  font: 500 17px 'Roboto Mono', monospace;
+}
+
+.stale .ak-score {
+  background: #7a2a28;
+}
+
+.ak-led {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+}
+
+.ak-led.blue {
+  background: #4fc3f7;
+}
+
+.ak-led.red {
+  background: #e53935;
+}
+
+.ak-led.grey {
+  background: #6b7077;
+}
+
+.ak-log li {
+  display: grid;
+  grid-template-columns: 72px 44px 52px 1fr;
+  gap: 8px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+}
+
+.ak-log li.lost {
+  color: #ff8a80;
+}
+
+.ak-pad {
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.ak-sw {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 46px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+.ak-sw input {
+  width: 20px;
+  height: 20px;
+  accent-color: #4fc3f7;
+}
+
+.ak-kv {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.ak-kv dt {
+  color: #b0b8bf;
+}
+
+.ak-kv dd {
+  margin: 0;
+  text-align: right;
+  font-family: 'Roboto Mono', monospace;
+}
+
+.ak-row {
+  display: flex;
+  gap: 8px;
+}
+
+.ak-row button,
+.ak-primary {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: 500 14px Roboto, sans-serif;
+  cursor: pointer;
+}
+
+.ak-primary {
+  grid-column: 1 / -1;
+  background: #0288d1;
+  border-color: #0288d1;
+}
+
+.ak-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ak-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #b0b8bf;
+  font-size: 12.5px;
+}
+
+.ak-form input,
+.ak-form select {
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: 15px 'Roboto Mono', monospace;
+}
+
+.ak-form option {
+  background: #222;
+}
+
+.ak-toast {
+  position: absolute;
+  z-index: 960;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 3px;
+  background: #c62828;
+  color: #fff;
+  font: 500 14px Roboto, sans-serif;
+  cursor: pointer;
+}
+
+.ak-hint,
+.ak-note {
+  position: absolute;
+  z-index: 940;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.75);
+  font-size: 13px;
+}
+
+.ak-hint {
+  bottom: 60px;
+}
+
+.ak-note {
+  bottom: 96px;
+}
+
+.ak-coord {
+  position: absolute;
+  z-index: 900;
+  right: 8px;
+  bottom: 24px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.62);
+  font-size: 12px;
+}
+
+/* leaflet chrome in this skin */
+.atak.leaflet-container {
+  font-family: Roboto, sans-serif;
+}
+
+.atak .leaflet-control-zoom a {
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.atak .leaflet-control-scale-line {
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border-color: #fff;
+}
+
+.atak .leaflet-control-attribution {
+  background: rgba(0, 0, 0, 0.5);
+  color: #aaa;
+}
+
+.atak .leaflet-control-attribution a {
+  color: #ccc;
+}
+
+/* markers */
+.ak-probe .ak-sym {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #4fc3f7;
+  border-radius: 4px;
+  background: rgba(10, 14, 18, 0.75);
+}
+
+.ak-probe .ak-sym svg {
+  fill: #4fc3f7;
+}
+
+.ak-probe.alert .ak-sym {
+  background: #e53935;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px #000, 0 0 6px 1px rgba(0, 0, 0, 0.7);
+}
+
+.ak-probe.alert .ak-sym svg {
+  fill: #fff;
+}
+
+.ak-probe.silent .ak-sym {
+  border-color: #8a9096;
+  border-style: dashed;
+}
+
+.ak-probe.silent .ak-sym svg {
+  fill: #8a9096;
+}
+
+.ak-probe.sel .ak-sym {
+  border-color: #ffeb3b;
+  box-shadow: 0 0 0 2px rgba(255, 235, 59, 0.35);
+}
+
+.ak-probe .ak-lbl,
+.ak-gw .ak-lbl {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  margin-top: 1px;
+  font: 500 11px Roboto, sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000;
+}
+
+.ak-gw .ak-gwi {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1.5px solid #fff;
+  color: #fff;
+}
+
+.ak-gw .ak-gwi svg {
+  width: 19px;
+  height: 19px;
+  fill: #fff;
+}
+
+.surv.atak span {
+  position: absolute;
+  inset: 2px;
+  border: 2px solid #e040fb;
+  transform: rotate(45deg);
+}
+
+.surv.atak.still span {
+  border-color: #9c6aa8;
+}
+
+.surv.atak.active::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 1.5px dashed #e040fb;
+  border-radius: 50%;
+}
+
+.atak .street-lbl span {
+  font: 400 11.5px Roboto, sans-serif;
+  font-style: normal;
+  color: #d6d9dc;
+  text-shadow: 0 0 2px #000, 0 0 3px #000;
+}
+
+.atak .street-lbl.water span {
+  color: #81d4fa;
+}
