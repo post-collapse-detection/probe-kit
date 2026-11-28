@@ -6,10 +6,14 @@ export const FORMAT_VERSION = 1
 export const MsgType = {
   REPORT: 0x01,
   HELLO: 0x02,
+  ACK: 0x03,
+  CONFIG: 0x04,
 } as const
 
 export const REPORT_LEN = 24
 export const HELLO_LEN = 17
+export const ACK_LEN = 14
+export const CONFIG_LEN = 16
 
 export const CLASSES = [
   'silence',
@@ -68,6 +72,23 @@ export interface Hello extends Header {
   flags: number
 }
 
+// Downlinks (gateway -> probe). In the header, probe_id is the probe it is
+// for, and seq / uptime_s are the gateway's own.
+export interface Ack extends Header {
+  ackedSeq: number
+  gatewayId: number
+  flags: number
+}
+
+export interface Config extends Header {
+  reportIntervalS: number
+  alertIntervalS: number
+  alertThreshold: number
+  durationMin: number // 0 = until the probe restarts
+  configId: number
+  flags: number
+}
+
 function writeHeader(v: DataView, h: Header) {
   v.setUint8(0, h.version)
   v.setUint8(1, h.type)
@@ -122,9 +143,34 @@ export function encodeHello(h: Omit<Hello, 'version' | 'type'>): Uint8Array {
   return buf
 }
 
+export function encodeAck(a: Omit<Ack, 'version' | 'type'>): Uint8Array {
+  const buf = new Uint8Array(ACK_LEN)
+  const v = new DataView(buf.buffer)
+  writeHeader(v, { ...a, version: FORMAT_VERSION, type: MsgType.ACK })
+  v.setUint16(10, a.ackedSeq & 0xffff, true)
+  v.setUint8(12, u8(a.gatewayId))
+  v.setUint8(13, a.flags & 0xff)
+  return buf
+}
+
+export function encodeConfig(c: Omit<Config, 'version' | 'type'>): Uint8Array {
+  const buf = new Uint8Array(CONFIG_LEN)
+  const v = new DataView(buf.buffer)
+  writeHeader(v, { ...c, version: FORMAT_VERSION, type: MsgType.CONFIG })
+  v.setUint8(10, u8(c.reportIntervalS))
+  v.setUint8(11, u8(c.alertIntervalS))
+  v.setUint8(12, u8(c.alertThreshold))
+  v.setUint8(13, u8(c.durationMin))
+  v.setUint8(14, u8(c.configId))
+  v.setUint8(15, c.flags & 0xff)
+  return buf
+}
+
 export type Decoded =
   | { ok: true; kind: 'report'; msg: Report }
   | { ok: true; kind: 'hello'; msg: Hello }
+  | { ok: true; kind: 'ack'; msg: Ack }
+  | { ok: true; kind: 'config'; msg: Config }
   | { ok: false; reason: string }
 
 // Same rules the app uses: unknown version/type or wrong length -> drop.
@@ -169,6 +215,26 @@ export function decode(bytes: Uint8Array): Decoded {
         reportIntervalS: v.getUint8(14),
         alertThreshold: v.getUint8(15),
         flags: v.getUint8(16),
+      },
+    }
+  }
+  if (h.type === MsgType.ACK) {
+    if (bytes.length !== ACK_LEN) return { ok: false, reason: 'bad ACK length' }
+    return { ok: true, kind: 'ack', msg: { ...h, ackedSeq: v.getUint16(10, true), gatewayId: v.getUint8(12), flags: v.getUint8(13) } }
+  }
+  if (h.type === MsgType.CONFIG) {
+    if (bytes.length !== CONFIG_LEN) return { ok: false, reason: 'bad CONFIG length' }
+    return {
+      ok: true,
+      kind: 'config',
+      msg: {
+        ...h,
+        reportIntervalS: v.getUint8(10),
+        alertIntervalS: v.getUint8(11),
+        alertThreshold: v.getUint8(12),
+        durationMin: v.getUint8(13),
+        configId: v.getUint8(14),
+        flags: v.getUint8(15),
       },
     }
   }

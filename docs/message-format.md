@@ -2,7 +2,7 @@
 
 What the probe sends to the gateway over LoRa, and how the gateway passes it on to the phone.
 
-The simulator uses the **same format** so the app and dashboard only need one decoder. But simulated messages are always **marked** (see [Real vs simulated](#real-vs-simulated)), so a fake alert can never be mistaken for a real one.
+The simulator uses the **same format** so the app and the simulator dashboard only need one decoder. But simulated messages are always **marked** (see [Real vs simulated](#real-vs-simulated)), so a fake alert can never be mistaken for a real one.
 
 Change this doc first, then the code.
 
@@ -25,8 +25,8 @@ So one probe at SF10 can report every 30 s with lots of room left. JSON would be
 |---|---|---|
 | `0x01` | REPORT | every 30 s, and right away on an alert |
 | `0x02` | HELLO | at boot, then every 10 min |
-| `0x03` | ACK | gateway → probe (later, not in v1) |
-| `0x04` | CONFIG | phone → gateway → probe, change interval or threshold (later, not in v1) |
+| `0x03` | ACK | gateway → probe, right after an alert REPORT it heard |
+| `0x04` | CONFIG | phone → gateway → probe, change report interval or threshold |
 
 Anything with an unknown `version` or `type` gets dropped and logged. All packets are little-endian (the ESP32 default) with no padding. We rely on LoRa's built-in CRC, so there's no extra checksum. No encryption in v1.
 
@@ -101,10 +101,59 @@ Lets the app show a probe right after it's switched on, and tells it what the pr
 
 Sent at boot and repeated every 10 min, so a phone that connects later still gets it.
 
+## Downlinks: `ACK` and `CONFIG`
+
+The gateway can only reach a probe in a short gap: **after every packet it sends, the probe listens for about 1 s** (like LoRaWAN's RX1 window). The rest of the time its radio only transmits, which saves battery. The gateway that heard the packet best answers in that gap with at most one downlink:
+
+1. a waiting `CONFIG` for that probe, if there is one, otherwise
+2. an `ACK`, if the packet was a REPORT with the alert flag.
+
+In a downlink header, `probe_id` is the probe it's **for**, and `seq` / `uptime_s` are the **gateway's** own. Downlinks count against the gateway's 10% airtime too, and while the gateway is sending it can't hear anyone.
+
+### `ACK` (14 bytes)
+
+| Offset | Size | Field | Type | Notes |
+|---|---|---|---|---|
+| 0 | 10 | header | | `type` = `0x03` |
+| 10 | 2 | `acked_seq` | u16 | `seq` of the packet being confirmed |
+| 12 | 1 | `gateway_id` | u8 | |
+| 13 | 1 | `flags` | u8 | bit 6 = simulated, rest 0 |
+
+**What the probe does with it:** while in alert, it repeats the REPORT every 10 s **until it gets an ACK**, then drops back to the normal interval. Any downlink received in the gap (a CONFIG too) counts as the ACK. A new alert (score drops below the threshold, then goes over again) starts the fast repeats again.
+
+### `CONFIG` (16 bytes)
+
+| Offset | Size | Field | Type | Notes |
+|---|---|---|---|---|
+| 0 | 10 | header | | `type` = `0x04` |
+| 10 | 1 | `report_interval_s` | u8 | normally 30 |
+| 11 | 1 | `alert_interval_s` | u8 | normally 10 |
+| 12 | 1 | `alert_threshold` | u8 | normally 60 |
+| 13 | 1 | `duration_min` | u8 | how long it lasts, `0` = until the probe restarts |
+| 14 | 1 | `config_id` | u8 | +1 for every new CONFIG, so a repeat isn't applied twice |
+| 15 | 1 | `flags` | u8 | bit 6 = simulated, rest 0 |
+
+**Confirming it:** the probe applies it and sends a **HELLO** right away. HELLO already carries `report_interval_s` and `alert_threshold`, so the phone sees the change took effect without a new message type. Until that HELLO arrives, the phone keeps the CONFIG waiting and the gateway sends it again in the next gap. When `duration_min` runs out, the probe goes back to normal and sends a HELLO again.
+
+The probe still never goes over 10% airtime, whatever the CONFIG says.
+
+Example ACK (probe 1003, gateway seq 9, gateway uptime 1234 s, confirming seq 41, gateway 1, simulated):
+
+```
+01 03 eb 03 09 00 d2 04 00 00 29 00 01 40
+```
+
+Example CONFIG (every 10 s for 10 min, config 1):
+
+```
+01 04 eb 03 0a 00 d8 04 00 00 0a 0a 3c 0a 01 00
+```
+
 ## When the probe sends
 
 - **REPORT every 30 s**, covering the last 10 s of windows. The real gap is 30 s ± a random 0–3 s, so probes that start at the same time don't keep colliding.
-- **On an alert**, a REPORT goes out right away, then every 10 s while the alert flag stays on.
+- **On an alert**, a REPORT goes out right away, then every 10 s while the alert flag stays on, until an ACK comes back. After the ACK it goes back to every 30 s.
+- A CONFIG can change these intervals for a while (see [Downlinks](#downlinks-ack-and-config)).
 - The probe tracks its own airtime and never goes over 10% in any hour.
 - The SCD41 runs in its **low-power periodic mode** (one reading every ~30 s), which matches the report rhythm and uses much less power than the 5 s mode.
 
@@ -245,4 +294,4 @@ With many probes on one channel, LoRa packets collide (nobody listens before sen
 - Final score weights and the alert threshold, after test-pile recordings (Yousef + Elham)
 - `S_eff` for the geophone after calibration (Elham)
 - How the geophone "tap-like impulse" is detected (simple threshold first, Elham)
-- ACK and resend for alerts, in v2
+- How the phone picks which gateway answers when two heard the same packet (the simulator uses the one with the best RSSI; our kit has one gateway, so it doesn't matter yet)
