@@ -4,6 +4,7 @@ on :4303, then: python tests/e2e.py
 Goes through every control on both tabs and prints PASS/FAIL per check.
 """
 import asyncio
+import os
 import re
 import sys
 
@@ -26,7 +27,7 @@ async def clock(pg):
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1440, 'height': 900})
         await ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
         pg = await ctx.new_page()
