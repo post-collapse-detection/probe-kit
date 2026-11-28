@@ -4,6 +4,8 @@ import { CLASSES, CLASS_NONE, SCORE_WARMUP, toHex } from '../engine/format'
 import type { SF } from '../engine/lora'
 import { SiteMap, toM } from './SiteMap'
 import { SPEEDS, clock, ago, inFrame, useSimulator, type Speed } from './useSimulator'
+import { ALERT_THRESHOLD } from '../engine/score'
+import type { AlertView, Simulation } from '../engine/sim'
 import { useKit } from './useKit'
 import { CrossSection } from './CrossSection'
 import { PhonePreview } from './PhonePreview'
@@ -55,6 +57,163 @@ function Folder({ title, count, red, open, children }: { title: string; count?: 
   )
 }
 
+const STATUS: Record<string, string> = { new: 'New', checking: 'Checking', found: 'Found', false: 'False alarm', nothing: 'Watching' }
+const statusOf = (a: AlertView) => (a.status === 'closed' ? a.outcome! : a.status)
+
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
+
+// score over 15 minutes, as the phone received it. Drag sideways to look
+// further back; it follows "now" again after "Back to now".
+function ScoreGraph({ points, now }: { points: { t: number; score: number }[]; now: number }) {
+  const W = 268
+  const H = 70
+  const span = 900
+  const [back, setBack] = useState(0) // seconds before now that the right edge shows
+  const drag = useRef<{ x0: number; back0: number; w: number } | null>(null)
+  const first = points.length ? points[0].t : now
+  const maxBack = Math.max(0, now - span - first)
+  const b = Math.min(back, maxBack)
+  const end = now - b
+  const x = (t: number) => ((t - (end - span)) / span) * W
+  const y = (v: number) => H - 4 - (v / 100) * (H - 8)
+  const shown = points.filter((p) => p.t >= end - span && p.t <= end)
+  const before = [...points].reverse().find((p) => p.t < end - span)
+  const pts = before ? [{ t: end - span, score: before.score }, ...shown] : shown
+  let d = ''
+  pts.forEach((p, i) => {
+    d += i === 0 ? `M${x(p.t).toFixed(1)},${y(p.score).toFixed(1)}` : `H${x(p.t).toFixed(1)}V${y(p.score).toFixed(1)}`
+  })
+  if (pts.length) d += `H${W}`
+  return (
+    <>
+      <svg
+        className={`st-graph ${maxBack > 0 ? 'can-drag' : ''}`}
+        viewBox={`0 0 ${W} ${H + 14}`}
+        role="img"
+        aria-label="Score over 15 minutes, drag to scroll back"
+        onPointerDown={(e) => {
+          if (maxBack <= 0) return
+          ;(e.target as Element).setPointerCapture?.(e.pointerId)
+          drag.current = { x0: e.clientX, back0: b, w: e.currentTarget.getBoundingClientRect().width }
+        }}
+        onPointerMove={(e) => {
+          const g = drag.current
+          if (!g) return
+          const dt = ((e.clientX - g.x0) / g.w) * span
+          setBack(Math.max(0, Math.min(maxBack, g.back0 + dt)))
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+      >
+        <rect x="0" y="0" width={W} height={H} className="bg" />
+        <line x1="0" x2={W} y1={y(ALERT_THRESHOLD)} y2={y(ALERT_THRESHOLD)} className="thr" />
+        <text x={W - 3} y={y(ALERT_THRESHOLD) - 3} className="lbl" textAnchor="end">
+          alert {ALERT_THRESHOLD}
+        </text>
+        {d && <path d={d} className="line" />}
+        {!pts.length && (
+          <text x={W / 2} y={H / 2 + 4} className="lbl" textAnchor="middle">
+            no reports yet
+          </text>
+        )}
+        <text x="0" y={H + 11} className="lbl">
+          {b > 0 ? `T+${clock(Math.max(0, end - span))}` : '15 min ago'}
+        </text>
+        <text x={W} y={H + 11} className="lbl" textAnchor="end">
+          {b > 0 ? `T+${clock(end)}` : 'now'}
+        </text>
+      </svg>
+      <div className="st-graphnote">
+        {b > 0 ? (
+          <button type="button" className="st-link" onClick={() => setBack(0)}>
+            Back to now
+          </button>
+        ) : (
+          <span className="dim">{maxBack > 0 ? 'Drag the graph to look further back' : ''}</span>
+        )}
+      </div>
+    </>
+  )
+}
+
+function AlertSteps({ a, onStep }: { a: AlertView; onStep: (step: 'checking' | 'found' | 'false' | 'nothing' | 'reopen') => void }) {
+  return (
+    <div className={`st-alertbox ${statusOf(a)}`}>
+      {a.status === 'new' && (
+        <>
+          <div>
+            <b>New alert</b>
+            {a.raised > 1 ? `, came back (${a.raised}x)` : ''}
+          </div>
+          <button type="button" onClick={() => onStep('checking')}>
+            Send team to check
+          </button>
+        </>
+      )}
+      {a.status === 'checking' && (
+        <>
+          <div>
+            <b>Team checking.</b> What did they find?
+          </div>
+          <div className="st-btnrow">
+            <button type="button" onClick={() => onStep('found')}>
+              Survivor found
+            </button>
+            <button type="button" onClick={() => onStep('false')}>
+              False alarm
+            </button>
+            <button type="button" onClick={() => onStep('nothing')}>
+              Nothing heard
+            </button>
+          </div>
+        </>
+      )}
+      {a.status === 'closed' && (
+        <>
+          <div>
+            <b>{a.outcome === 'found' ? 'Survivor found' : a.outcome === 'false' ? 'Closed as false alarm' : 'Nothing heard, still watching'}</b>
+            {a.outcome !== 'found' && <span className="dim"> · comes back if the probe alerts again</span>}
+          </div>
+          <button type="button" className="st-link" onClick={() => onStep('reopen')}>
+            Reopen
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+function RateControl({ sim, id, onFast, onNormal }: { sim: Simulation; id: number; onFast: () => void; onNormal: () => void }) {
+  const c = sim.configs.get(id)
+  if (!c)
+    return (
+      <div className="st-rate">
+        <span>Every 30 s (normal)</span>
+        <button type="button" onClick={onFast}>
+          Every 10 s for 10 min
+        </button>
+      </div>
+    )
+  if (c.state === 'sending')
+    return (
+      <div className="st-rate">
+        <span className="dim">
+          Sending CONFIG… {c.tries ? `(tried ${c.tries}x)` : '(waits for its next packet)'}
+        </span>
+      </div>
+    )
+  return (
+    <div className="st-rate">
+      <span>
+        Every {c.settings.reportIntervalS} s{c.until != null ? `, ${mmss(Math.max(0, c.until - sim.t))} left` : ''}
+      </span>
+      <button type="button" onClick={onNormal}>
+        Back to normal
+      </button>
+    </div>
+  )
+}
+
 export function App2() {
   const [tab, setTab] = useState<Tab>('site')
   const s = useSimulator(tab === 'site')
@@ -63,15 +222,17 @@ export function App2() {
   const [cursor, setCursor] = useState<L.LatLng | null>(null)
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
   const seen = useRef(new Set<number>())
+  const silenceLeft = s.sim ? s.sim.silenceLeft() : 0
   useEffect(() => setCursor(null), [tab])
 
   // red banner for each new alert on the site map
   const siteAlerts = s.sim ? s.sim.alertList() : []
   useEffect(() => {
     for (const a of siteAlerts) {
-      if (seen.current.has(a.probeId)) continue
-      seen.current.add(a.probeId)
-      if (tab === 'site') setToast({ id: a.probeId, text: `Probe ${a.probeId}: possible survivor, score ${a.score}` })
+      const key = a.probeId * 1000 + a.raised
+      if (a.status !== 'new' || seen.current.has(key)) continue
+      seen.current.add(key)
+      if (tab === 'site') setToast({ id: a.probeId, text: `Probe ${a.probeId}: possible survivor, score ${a.score}${a.raised > 1 ? ' (again)' : ''}` })
     }
   }, [siteAlerts, tab])
   useEffect(() => {
@@ -126,6 +287,10 @@ export function App2() {
           </button>
           {tab === 'site' && (
             <>
+              <span className="st-sep" />
+              <button type="button" className={silenceLeft > 0 ? 'on' : ''} onClick={() => s.actions.silence(silenceLeft <= 0)} title="Machines off, rescuers call out and listen">
+                {silenceLeft > 0 ? `Silence ${mmss(silenceLeft)} · End` : 'Silence 5 min'}
+              </button>
               <span className="st-sep" />
               <button type="button" className={s.tool === 'probe' ? 'on' : ''} onClick={() => s.setTool(s.tool === 'probe' ? 'none' : 'probe')}>
                 Add probe
@@ -185,7 +350,10 @@ function SiteTab({
   const st = sim.stats
   const pct = st.sent ? ((100 * st.delivered) / st.sent).toFixed(1) : '0.0'
   const sel = s.selected != null ? probes.find((p) => p.id === s.selected) : undefined
-  const selLast = sel ? [...sim.log].reverse().find((p) => p.probeId === sel.id) : undefined
+  const selLast = sel ? [...sim.log].reverse().find((p) => p.probeId === sel.id && p.dir === 'up') : undefined
+  const selAlert = sel ? sim.alerts.get(sel.id) : undefined
+  const rs = sim.runScore()
+  const tta = [...rs.timeToAlert].sort((a, b) => a - b)
 
   return (
     <div className="st-main">
@@ -221,6 +389,11 @@ function SiteTab({
                 </tr>
               </tbody>
             </table>
+            {selAlert && <AlertSteps a={selAlert} onStep={(step) => s.actions.alertStep(sel.id, step)} />}
+            <div className="st-sub">Score history</div>
+            <ScoreGraph key={sel.id} points={sim.history.get(sel.id) ?? []} now={sim.t} />
+            <div className="st-sub">Report rate</div>
+            <RateControl sim={sim} id={sel.id} onFast={() => s.actions.fastReports(sel.id)} onNormal={() => s.actions.normalReports(sel.id)} />
             {selLast && (
               <div className="st-bytes">
                 <div className="dim">Last packet ({selLast.kind}, seq {selLast.seq})</div>
@@ -233,18 +406,18 @@ function SiteTab({
           </details>
         )}
 
-        <Folder title="Alerts" count={alerts.length} red open>
+        <Folder title="Alerts" count={sim.openAlerts()} red open>
           {alerts.length === 0 && <p className="st-hint">None yet.</p>}
           <table className="st-tbl">
             <tbody>
               {alerts.map((a) => (
-                <tr key={a.probeId} className={s.selected === a.probeId ? 'sel' : ''} onClick={() => s.actions.focusProbe(a.probeId)}>
+                <tr key={a.probeId} className={`${s.selected === a.probeId ? 'sel' : ''} ${a.status === 'closed' ? 'closed' : ''}`} onClick={() => s.actions.focusProbe(a.probeId)}>
                   <td>
-                    <i className="st-dot red" />
+                    <i className={`st-dot ${statusOf(a) === 'new' ? 'red' : statusOf(a) === 'checking' ? 'amber' : statusOf(a) === 'found' ? 'green' : 'grey'}`} />
                   </td>
                   <td>{a.probeId}</td>
                   <td className="num">{a.score}</td>
-                  <td>{a.topClass === CLASS_NONE ? '' : CLASSES[a.topClass]}</td>
+                  <td>{STATUS[statusOf(a)]}</td>
                   <td className="dim">{ago(sim.t, a.lastAt)}</td>
                 </tr>
               ))}
@@ -319,12 +492,70 @@ function SiteTab({
                 <td className="num">{st.weak}</td>
               </tr>
               <tr>
+                <td>Lost, gateway was sending</td>
+                <td className="num">{st.busy}</td>
+              </tr>
+              <tr>
                 <td>Held, 10% airtime</td>
                 <td className="num">{st.dutyBlocked}</td>
               </tr>
               <tr>
+                <td>ACK / CONFIG sent</td>
+                <td className="num">
+                  {st.downSent}
+                  {st.downSent ? ` (${((100 * st.downDelivered) / st.downSent).toFixed(0)}% arrived)` : ''}
+                </td>
+              </tr>
+              <tr>
                 <td>Probes silent &gt; 90 s</td>
                 <td className="num">{probes.filter((p) => p.silent).length}</td>
+              </tr>
+            </tbody>
+          </table>
+        </Folder>
+
+        <Folder title="Run score (answer key)">
+          <p className="st-hint">The alerts checked against where the made-up survivors really are. Only the simulator knows this, the real kit can't.</p>
+          <table className="st-kv">
+            <tbody>
+              <tr>
+                <td>Survivors found</td>
+                <td className="num">
+                  {rs.found} of {rs.survivors}
+                </td>
+              </tr>
+              <tr>
+                <td>Missed, probe in range</td>
+                <td className="num">
+                  {rs.missed}
+                  {rs.missedSilent ? ` (${rs.missedSilent} unconscious)` : ''}
+                </td>
+              </tr>
+              <tr>
+                <td>No probe within 9 m</td>
+                <td className="num">{rs.outOfRange}</td>
+              </tr>
+              <tr>
+                <td>Alerts, true / false</td>
+                <td className="num">
+                  {rs.trueAlerts} / {rs.falseAlerts}
+                </td>
+              </tr>
+              <tr>
+                <td>False alerts per hour</td>
+                <td className="num">{sim.t >= 600 ? rs.falsePerHour.toFixed(1) : '–'}</td>
+              </tr>
+              <tr>
+                <td>Time to first alert, median</td>
+                <td className="num">{tta.length ? `${Math.round(tta[Math.floor(tta.length / 2)])} s` : '–'}</td>
+              </tr>
+              <tr>
+                <td>Time to first alert, worst</td>
+                <td className="num">{tta.length ? `${Math.round(tta[tta.length - 1])} s` : '–'}</td>
+              </tr>
+              <tr>
+                <td>Within 60 s target</td>
+                <td className="num">{tta.length ? `${rs.within60} of ${tta.length}` : '–'}</td>
               </tr>
             </tbody>
           </table>
@@ -400,8 +631,8 @@ function SiteTab({
                   <tr key={p.n} className={p.delivered ? '' : 'lost'}>
                     <td className="dim">{clock(p.t)}</td>
                     <td>{p.probeId}</td>
-                    <td>{p.kind === 'hello' ? 'hello' : p.alert ? 'ALERT' : 'rpt'}</td>
-                    <td className="dim">{p.rx.map((r) => (r.outcome === 'ok' ? `${r.rssi.toFixed(0)}` : r.outcome === 'weak' ? 'weak' : 'coll')).join(' / ')}</td>
+                    <td>{p.dir === 'down' ? `↓ ${p.kind === 'ack' ? 'ack' : 'cfg'}` : p.kind === 'hello' ? 'hello' : p.alert ? 'ALERT' : 'rpt'}</td>
+                    <td className="dim">{p.rx.map((r) => (r.outcome === 'ok' ? `${r.rssi.toFixed(0)}` : r.outcome === 'weak' ? 'weak' : r.outcome === 'busy' ? 'busy' : 'coll')).join(' / ')}</td>
                   </tr>
                 ))}
             </tbody>

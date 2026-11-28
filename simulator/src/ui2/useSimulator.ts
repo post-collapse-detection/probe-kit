@@ -1,7 +1,7 @@
 // Shared state for both layouts: site loading, the simulation, the clock loop,
 // scenario edits. Layouts only decide how it looks.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Simulation, type Scenario } from '../engine/sim'
+import { Simulation, DEFAULT_SETTINGS, type Scenario, type AlertOutcome } from '../engine/sim'
 import { SIM_PROBE_ID_MIN } from '../engine/format'
 import { packetsToCsv } from '../engine/csv'
 import { loadSite, type Site } from './site'
@@ -137,6 +137,29 @@ export function useSimulator(active = true) {
         setScenario({ ...scenario, gateways: scenario.gateways.filter((g) => g.id !== id) })
         setNote(`Gateway ${id} removed`)
       } else setNote('Keep at least one gateway')
+    },
+    alertStep(id: number, step: 'checking' | AlertOutcome | 'reopen') {
+      sim?.setAlert(id, step)
+      const msg = { checking: 'Team sent to check', found: 'Closed: survivor found', false: 'Closed: false alarm', nothing: 'Closed: nothing heard, still watching', reopen: 'Alert reopened' }
+      setNote(`Probe ${id}: ${msg[step]}`)
+    },
+    fastReports(id: number) {
+      sim?.requestConfig(id, { ...DEFAULT_SETTINGS, reportIntervalS: 10 }, 10)
+      setNote(`Probe ${id}: CONFIG waiting for its next packet`)
+    },
+    normalReports(id: number) {
+      sim?.requestConfig(id, { ...DEFAULT_SETTINGS }, 0)
+      setNote(`Probe ${id}: back to normal, CONFIG waiting for its next packet`)
+    },
+    silence(on: boolean) {
+      if (!sim) return
+      if (on) {
+        sim.startSilence()
+        setNote('Silence: machines off for 5 min, rescuers call out and listen')
+      } else {
+        sim.stopSilence()
+        setNote('Silence ended')
+      }
     },
     async copyCsv() {
       if (!sim) return

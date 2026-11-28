@@ -546,3 +546,137 @@ input[type='checkbox'] {
     transform-origin: top center;
   }
 }
+
+/* alert steps, score graph, report rate (selected probe) */
+.st-sub {
+  padding: 6px 8px 2px;
+  background: #2a2c30;
+  color: #8e9298;
+  font-size: 11px;
+  border-top: 1px solid #323438;
+}
+
+.st-alertbox,
+.st-rate {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  background: #2a2c30;
+  border-top: 1px solid #323438;
+}
+
+.st-alertbox.new {
+  border-left: 3px solid #e53935;
+}
+
+.st-alertbox.checking {
+  border-left: 3px solid #ffb300;
+}
+
+.st-alertbox.found {
+  border-left: 3px solid #43a047;
+}
+
+.st-alertbox.false,
+.st-alertbox.nothing {
+  border-left: 3px solid #6d7177;
+}
+
+.st-alertbox .st-link {
+  margin: 0;
+  align-self: flex-start;
+}
+
+.st-rate {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.st-btnrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.st-alertbox button:not(.st-link),
+.st-rate button {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid #55585e;
+  border-radius: 3px;
+  background: linear-gradient(#44474c, #393c41);
+  font: 12px Arial, sans-serif;
+  color: #d9dbde;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.st-alertbox button:not(.st-link):hover,
+.st-rate button:hover {
+  background: linear-gradient(#4b4e54, #3f4247);
+}
+
+.st-graph {
+  display: block;
+  width: 100%;
+  padding: 2px 8px 6px;
+  box-sizing: border-box;
+  background: #2a2c30;
+}
+
+.st-graph .bg {
+  fill: #1f2124;
+  stroke: #3a3d42;
+}
+
+.st-graph .thr {
+  stroke: #e53935;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.st-graph .line {
+  fill: none;
+  stroke: #4fc3f7;
+  stroke-width: 1.6;
+}
+
+.st-graph .lbl {
+  fill: #8e9298;
+  font: 9px Roboto, sans-serif;
+}
+
+.st-dot.amber {
+  background: #ffb300;
+}
+
+.st-dot.green {
+  background: #43a047;
+}
+
+.st-tbl tr.closed td {
+  color: #8e9298;
+}
+
+.st-graph.can-drag {
+  cursor: grab;
+  touch-action: none;
+}
+
+.st-graph.can-drag:active {
+  cursor: grabbing;
+}
+
+.st-graphnote {
+  min-height: 18px;
+  padding: 0 8px 4px;
+  background: #2a2c30;
+  font-size: 11px;
+}
+
+.st-graphnote .st-link {
+  margin: 0;
+  font-size: 11px;
+}
