@@ -22,7 +22,7 @@ interface Palette {
   roadFill: [string, string, string]
   roadWidthM: [number, number, number]
   bld: Record<number, { fill: string; fillOpacity: number; color: string; weight: number }>
-  link: { ok: string; weak: string; collision: string }
+  link: { ok: string; weak: string; collision: string; busy: string }
 }
 
 const PALETTES: Record<Skin, Palette> = {
@@ -40,7 +40,7 @@ const PALETTES: Record<Skin, Palette> = {
       [Grade.NONE]: { fill: '#d9d0c9', fillOpacity: 1, color: '#c4b6ab', weight: 0.6 },
       [Grade.NOT_ANALYSED]: { fill: '#d9d0c9', fillOpacity: 1, color: '#c4b6ab', weight: 0.6 },
     },
-    link: { ok: '#2b7bb9', weak: '#b07d10', collision: '#d7301f' },
+    link: { ok: '#2b7bb9', weak: '#b07d10', collision: '#d7301f', busy: '#d7301f' },
   },
   // ATAK-like night street map
   atak: {
@@ -56,7 +56,7 @@ const PALETTES: Record<Skin, Palette> = {
       [Grade.NONE]: { fill: '#353a3f', fillOpacity: 1, color: '#43484e', weight: 0.6 },
       [Grade.NOT_ANALYSED]: { fill: '#353a3f', fillOpacity: 1, color: '#43484e', weight: 0.6 },
     },
-    link: { ok: '#4fc3f7', weak: '#ffd54f', collision: '#ff5252' },
+    link: { ok: '#4fc3f7', weak: '#ffd54f', collision: '#ff5252', busy: '#ff5252' },
   },
 }
 
@@ -365,7 +365,9 @@ export function SiteMap(p: Props) {
     }
 
     for (const v of views) {
-      const cls = [v.inAlert ? 'alert' : '', v.silent ? 'silent' : '', v.id === p.selected ? 'sel' : ''].join(' ')
+      const al = sim.alerts.get(v.id)
+      const st = !al ? '' : al.status === 'checking' ? 'checking' : al.status === 'closed' && al.outcome === 'found' ? 'found' : ''
+      const cls = [v.inAlert && st !== 'found' ? 'alert' : '', st, v.silent ? 'silent' : '', v.id === p.selected ? 'sel' : ''].join(' ')
       const score = v.inAlert ? v.score : null
       upsert(`p${v.id}`, toLL(site, v.x, v.y), `${cls}|${score}`, () => probeIcon(skin, v.id, cls, score), 'probe', v.id, v.inAlert ? 1000 : 0)
     }
@@ -428,9 +430,11 @@ export function SiteMap(p: Props) {
           const fade = Math.max(0.3, 0.95 * (1 - age / 6))
           // dark edge under every link so it still reads on red/orange/yellow blocks
           L.polyline(line, { color: '#000', weight: 4.5, opacity: fade * 0.75, interactive: false }).addTo(g)
+          // downlinks (ACK / CONFIG back to the probe) are white
+          const down = 'dir' in pk && pk.dir === 'down'
           L.polyline(line, {
-            color: pal.link[rx.outcome],
-            weight: 2,
+            color: down && rx.outcome === 'ok' ? '#ffffff' : pal.link[rx.outcome],
+            weight: down ? 1.5 : 2,
             opacity: fade,
             dashArray: rx.outcome === 'ok' ? undefined : rx.outcome === 'weak' ? '7 4' : '1.5 4',
             interactive: false,

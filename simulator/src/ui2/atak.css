@@ -421,6 +421,28 @@
   fill: #fff;
 }
 
+/* team sent to check */
+.ak-probe.checking .ak-sym {
+  background: #ffb300;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px #000, 0 0 6px 1px rgba(0, 0, 0, 0.7);
+}
+
+.ak-probe.checking .ak-sym svg {
+  fill: #1b1b1b;
+}
+
+/* survivor found */
+.ak-probe.found .ak-sym {
+  background: #2e7d32;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px #000;
+}
+
+.ak-probe.found .ak-sym svg {
+  fill: #fff;
+}
+
 .ak-probe.silent .ak-sym {
   border-color: #8a9096;
   border-style: dashed;
