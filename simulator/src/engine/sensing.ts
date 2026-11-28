@@ -30,6 +30,7 @@ export interface Survivor {
   tapping: boolean // state, toggled by the sim
   calling: boolean
   nextChange: number // sim time of next behaviour change
+  firstSoundAt: number | null // first tap or call (for time-to-alert)
 }
 
 export interface SiteNoise {
