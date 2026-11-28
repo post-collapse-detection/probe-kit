@@ -1,0 +1,32 @@
+# runs on every pull request; required before merging into main.
+# PRs that don't touch the simulator pass straight away.
+name: simulator tests
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: simulator tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changed
+        run: |
+          if git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -q '^simulator/\|^.github/workflows/simulator'; then
+            echo "sim=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "no simulator changes, nothing to test"
+          fi
+      - if: steps.changed.outputs.sim == 'yes'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: simulator/package-lock.json
+      - if: steps.changed.outputs.sim == 'yes'
+        working-directory: simulator
+        run: npm ci && npm test && npm run build
