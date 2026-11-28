@@ -247,10 +247,10 @@ input[type='checkbox'] {
 
 .surv .tap-lbl {
   position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  margin-top: 3px;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-right: 14px;
   font: 500 11px Roboto, sans-serif;
   color: #f3b6ff;
   white-space: nowrap;
