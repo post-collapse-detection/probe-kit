@@ -9,6 +9,11 @@ Online version: https://post-collapse-detection.github.io/probe-kit/ (rebuilt on
 ## Two tabs
 
 - **Antakya site**: 50 probes and 2 gateways on central Antakya after the 2023 earthquake. Click a probe or alert for details, add or move probes and gateways, change the spreading factor and copy every packet as CSV. Layers lets you switch between the night street map and the Copernicus satellite map.
+  - **After an alert:** send a team to check, then close it as survivor found, false alarm or nothing heard. False alarms and "nothing heard" come back if the probe alerts again.
+  - **Score graph** of the selected probe over the last 15 minutes.
+  - **Report rate:** ask a probe to report every 10 s for 10 minutes. This goes out as a CONFIG downlink and the probe confirms with a HELLO. Alerts are ACKed by the gateway, so the probe stops its fast repeats (see `docs/message-format.md`).
+  - **Silence 5 min:** machines and sirens off, rescuers call out, survivors answer. Less noise means fewer false alarms.
+  - **Run score (answer key):** survivors found, missed and out of range, true and false alerts, and time from first sound to first alert, checked against where the made-up survivors are.
 - **Our kit: test yard**: our one probe, the test rubble pile and the gateway at 50 m or 200 m. Pick the rubble, probe position, distance and spreading factor, then send 500 packets like the real field test. Shows a cross-section of the pile and what the phone app would show.
 
 Map symbols and how to use it are in the symbols guide (shared doc).
@@ -19,7 +24,7 @@ Map symbols and how to use it are in the symbols guide (shared doc).
 cd simulator
 npm install
 npm run dev       # http://localhost:5173
-npm test          # engine and test yard tests (T-01, T-03 to T-06 in the report)
+npm test          # engine, downlink and test yard tests (T-01, T-03 to T-06 in the report)
 npm run build     # static site in dist/
 ```
 
