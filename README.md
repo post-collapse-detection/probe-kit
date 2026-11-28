@@ -11,7 +11,7 @@ A low-cost probe that listens for survivors under rubble. It has a geophone, a m
 | `firmware/` | ESP32-S3 code for the probe, the gateway and the range test (PlatformIO) | Elham, Ahmed, Mohammed |
 | `ml/` | Sound dataset scripts, model training, INT8 export | Yousef |
 | `app/` | Flutter Android app (BLE + phone-to-phone sync) | Omar |
-| `simulator/` | Web simulator and dashboard (TypeScript, React, Leaflet) | Yousef |
+| `simulator/` | Web simulator and simulator dashboard (TypeScript, React, Leaflet). [Open it online](https://post-collapse-detection.github.io/probe-kit/) | Yousef |
 | `field-tests/` | LoRa range test logs, analysis, test pile notes | Mohammed |
 | `docs/` | Message format, test plans, notes | everyone |
 
@@ -34,6 +34,17 @@ Start with [`docs/message-format.md`](docs/message-format.md). Every part of the
 Advisor: Asst. Prof. Dr. Tülay Özden
 
 ## How we work
+
+### This repo is public
+
+Anyone on the internet can read it, including the full history. **Never push:**
+
+- passwords, Wi-Fi passwords, API keys or tokens (put them in a `.env` file, it's ignored)
+- student IDs, phone numbers, personal emails or any personal info
+- sound recordings, photos or videos of people
+- TÜBİTAK or university forms, invoices, or anything signed
+
+Not sure? Put it in the Drive and ask first. Pushed something by mistake? Tell Yousef right away. Deleting it in a new commit is not enough, it stays in the history.
 
 ### Rules
 
